@@ -27,7 +27,7 @@ const DEMO=[
 ];
 const $=s=>document.querySelector(s),app=$('#app'),clone=o=>JSON.parse(JSON.stringify(o));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const clean=s=>String(s??'').normalize('NFC').replace(/[\p{P}\s]+/gu,'');
+const clean=s=>String(s??'').normalize('NFC').toLocaleLowerCase('vi').replace(/[\p{P}\s]+/gu,'');
 const match=(a,b)=>clean(a)===clean(b);
 const words=s=>String(s??'').trim().split(/\s+/u).filter(Boolean);
 const shuffled=a=>{const r=a.slice();for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];}if(r.length>1&&r.every((x,i)=>x===a[i]))[r[0],r[1]]=[r[1],r[0]];return r;};
@@ -35,9 +35,10 @@ const unique=a=>[...new Set(a.filter(Boolean))],makeId=()=>Math.random().toStrin
 const MODE_ORDER=['sort','choose','fill','rewrite'];
 const MODE_META={sort:['🧩','Sắp xếp'],choose:['🔎','Chọn từ để điền vào chỗ trống'],fill:['✍️','Điền khuyết'],rewrite:['📝','Viết lại câu']};
 const safeTaskSet=tasks=>(Array.isArray(tasks)?tasks:[]).map((t,i)=>({number:Number(t?.number)||i+1,ideas:(Array.isArray(t?.ideas)?t.ideas:[]).map(x=>String(x).trim()).filter(Boolean)})).filter(t=>t.ideas.length);
-function safeLibrary(raw){const folders=(Array.isArray(raw?.folders)?raw.folders:[]).map(f=>({id:String(f.id||makeId()),name:String(f.name||'Thư mục chưa đặt tên'),passages:(Array.isArray(f.passages)?f.passages:[]).map(p=>({id:String(p.id||makeId()),title:String(p.title||'Đoạn văn chưa đặt tên'),tasks:safeTaskSet(p.tasks)}))}));return{folders};}
-const defaultLibrary={folders:[{id:'folder-sample',name:'Bài học mẫu',passages:[{id:'passage-sample',title:'Khải Huyền – Chương 4',tasks:clone(DEMO)}]}]};
-let library=clone(defaultLibrary),role='student',view='home',activeFolderId='',activePassageId='',currentTask=0,activity=null,session=null,step=0,passed=false,hintOn=false,selectedTokens=[],draftAnswers=[],lastFeedback='',shareUrl='';
+const safePairs=pairs=>(Array.isArray(pairs)?pairs:[]).map(x=>({left:String(x?.left||'').trim(),right:String(x?.right||'').trim()})).filter(x=>x.left&&x.right);
+function safeLibrary(raw){const folders=(Array.isArray(raw?.folders)?raw.folders:[]).map(f=>({id:String(f.id||makeId()),name:String(f.name||'Thư mục chưa đặt tên'),passages:(Array.isArray(f.passages)?f.passages:[]).map(p=>({id:String(p.id||makeId()),title:String(p.title||'Đoạn văn chưa đặt tên'),type:p.type==='join'?'join':'default',pairs:safePairs(p.pairs),tasks:safeTaskSet(p.tasks)}))}));return{folders};}
+const defaultLibrary={folders:[{id:'folder-sample',name:'Bài học mẫu',passages:[{id:'passage-sample',title:'Khải Huyền – Chương 4',type:'default',pairs:[],tasks:clone(DEMO)}]}]};
+let library=clone(defaultLibrary),role='student',view='home',activeFolderId='',activePassageId='',currentTask=0,activity=null,session=null,step=0,passed=false,hintOn=false,selectedTokens=[],draftAnswers=[],lastFeedback='',shareUrl='',selectedJoinLeft=-1,matchedJoin=[];
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2400)}
 function folderById(id){return library.folders.find(f=>f.id===id)}
 function passageById(folderId,passageId){return folderById(folderId)?.passages.find(p=>p.id===passageId)}
@@ -50,6 +51,7 @@ function loadSaved(){try{const s=localStorage.getItem('ghi-nho-library-v2');if(s
  const old=localStorage.getItem('ghi-nho-teacher-lesson');if(old){const l=JSON.parse(old);library={folders:[{id:makeId(),name:'Bài học đã lưu',passages:[{id:makeId(),title:String(l.title||'Đoạn văn đã lưu'),tasks:safeTaskSet(l.tasks)}]}]};saveLibrary();}
  }catch{}}
 function parseLesson(raw){const lines=String(raw||'').replace(/\r/g,'').split('\n'),out=[];let item=null;for(const line of lines){const m=line.match(/^\s*Câu\s*(\d+)\s*[:：]\s*(.*)$/i);if(m){if(item)out.push(item);item={number:Number(m[1]),ideas:[]};if(m[2].trim())item.ideas.push(m[2].trim());continue;}if(item&&line.trim())item.ideas.push(line.trim());}if(item)out.push(item);return safeTaskSet(out)}
+function parseJoinPairs(raw){return safePairs(String(raw||'').replace(/\r/g,'').split('\n').map(line=>{const x=line.trim();if(!x)return null;const m=x.match(/^(.+?\s+\d+\s*:\s*\d+)\s+(.+)$/);if(m)return{left:m[1].trim(),right:m[2].trim()};const cut=x.search(/\s{2,}/);return cut>0?{left:x.slice(0,cut).trim(),right:x.slice(cut).trim()}:null;}));}
 function splitChunks(text){
  const tokens=words(text);if(!tokens.length)return[];const clauses=[];let group=[];
  for(const token of tokens){group.push(token);if(/[，,;；:：.!?！？]$/.test(token)){clauses.push(group);group=[];}}
