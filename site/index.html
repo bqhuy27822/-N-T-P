@@ -180,6 +180,14 @@ body.tet-theme{background:radial-gradient(circle at 5% 0%,#ffe7d8 0,transparent 
 .continuous-summary strong{font-size:29px;color:#a84331}.continuous-summary span{font-size:12px;color:#765c4f}
 @media(max-width:760px){.backup-panel-head{flex-direction:column}.backup-actions .btn{flex:1}.continuous-intro{padding:19px}.continuous-question{padding:14px}}
 
+
+.tet-theme .topbar-note:after{content:"✿";font-size:17px;color:#d1a13d;margin-left:3px}
+.tet-theme .learner-home>.hero .eyebrow:after{content:" ✿";color:#c79b40}
+.tet-theme .teacher-dashboard>.editor-panel,.tet-theme .teacher-editor>.editor-panel{background:#fffdf9}
+.tet-theme .backup-panel{border-color:#ead6ba;background:linear-gradient(145deg,#fffaf0,#fff3e6)}
+.tet-theme .backup-panel h2{color:#833c2d}
+.tet-theme .continuous-intro{background:linear-gradient(135deg,#fff5e4,#ffefe3 58%,#fff8e9);border-color:#edd7bd}
+
 </style>
 </head>
 <body>
@@ -221,7 +229,7 @@ function applyPreferences(){
  document.body.classList.toggle('tet-theme',tetTheme);
  const theme=$('#theme-toggle'),sound=$('#sound-toggle');
  if(theme){theme.textContent=tetTheme?'🌸 Giao diện Tết':'🎨 Giao diện thường';theme.setAttribute('aria-pressed',String(tetTheme));}
- if(sound){sound.textContent=soundEnabled?'🔊 Âm thanh':'🔇 Âm thanh';sound.setAttribute('aria-pressed',String(soundEnabled));}
+ if(sound){sound.textContent=soundEnabled?'🔊 Âm thanh':'🔇 Tắt âm thanh';sound.setAttribute('aria-pressed',String(soundEnabled));}
 }
 function playCelebration(kind='correct'){
  if(!soundEnabled)return;
@@ -378,7 +386,7 @@ app.addEventListener('click',async e=>{const b=e.target.closest('[data-action]')
  if(a==='open-folder'){activeFolderId=id;view='passages';render();return;}if(a==='open-passage'){activePassageId=id;view='tasks';render();return;}if(a==='open-task'){currentTask=i;view='preview';render();return;}
  if(a==='start-sequence'){startSequence();return;}if(a==='exit-activity'){view='tasks';render();return;}if(a==='next-mode'){prepareActivity(activity.modeIndex+1);return;}if(a==='retry-task'){startSequence();return;}
  if(a==='join-left'){const id=Number(b.dataset.pair);if(!matchedJoin.includes(id)){selectedJoinLeft=id;lastFeedback='';renderExercise();}return;}
-  if(a==='join-right'){const id=Number(b.dataset.pair);if(selectedJoinLeft<0){lastFeedback={ok:false,message:'Bạn hãy chọn một câu ở Cột A trước.',detail:'Sau đó chọn nội dung tương ứng ở Cột B.'};renderExercise();return;}if(selectedJoinLeft===id){matchedJoin.push(id);activity.correct++;session.correct++;selectedJoinLeft=-1;lastFeedback={ok:true,message:'🎉 Chúc mừng! Nối đúng!',detail:`Đã ghép ${matchedJoin.length}/${activity.total} cặp.`};if(matchedJoin.length===activity.total){passed=true;playCelebration('complete');showCelebration('🧧 Hoàn thành tất cả các cặp nối!',true);}else{playCelebration('correct');showCelebration('Chúc mừng! Bạn đã nối đúng.');}}else{selectedJoinLeft=-1;lastFeedback={ok:false,message:'Chưa đúng. Hãy thử lại!',detail:'Cặp này chưa được ghép. Hãy chọn lại câu ở Cột A và thử nội dung khác.'};}renderExercise();return;}
+  if(a==='join-right'){const id=Number(b.dataset.pair);if(selectedJoinLeft<0){lastFeedback={ok:false,message:'Bạn hãy chọn một câu ở Cột A trước.',detail:'Sau đó chọn nội dung tương ứng ở Cột B.'};renderExercise();return;}if(selectedJoinLeft===id){matchedJoin.push(id);activity.correct++;session.correct++;selectedJoinLeft=-1;lastFeedback={ok:true,message:'🎉 Chúc mừng! Nối đúng!',detail:`Đã ghép ${matchedJoin.length}/${activity.total} cặp.`};if(matchedJoin.length===activity.total){passed=true;completionCelebrationPlayed=true;playCelebration('complete');showCelebration('🧧 Hoàn thành tất cả các cặp nối!',true);}else{playCelebration('correct');showCelebration('Chúc mừng! Bạn đã nối đúng.');}}else{selectedJoinLeft=-1;lastFeedback={ok:false,message:'Chưa đúng. Hãy thử lại!',detail:'Cặp này chưa được ghép. Hãy chọn lại câu ở Cột A và thử nội dung khác.'};}renderExercise();return;}
   if(a==='pick-token'){const n=Number(b.dataset.index);if(!selectedTokens.includes(n)&&!passed)selectedTokens.push(n);renderExercise();return;}if(a==='remove-token'){const n=Number(b.dataset.index);selectedTokens.splice(n,1);renderExercise();return;}if(a==='undo-token'){selectedTokens.pop();renderExercise();return;}if(a==='reset-tokens'){selectedTokens=[];renderExercise();return;}
  if(a==='toggle-hint'){captureDraft();hintOn=!hintOn;renderExercise();return;}if(a==='check-answer'){collectAndCheck();return;}if(a==='skip-question'){activity.skipped++;session.skipped++;advanceQuestion();return;}if(a==='next-step'){advanceQuestion();return;}
  if(a==='add-folder'){const f={id:makeId(),name:'Thư mục mới',passages:[]};library.folders.push(f);saveLibrary();renderTeacher();const input=$(`[data-folder-name="${f.id}"]`);input?.focus();input?.select();return;}
