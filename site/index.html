@@ -416,7 +416,7 @@ $('#nav-learn').addEventListener('click',()=>{role='student';view='home';render(
 $('#theme-toggle')?.addEventListener('click',()=>{tetTheme=!tetTheme;localStorage.setItem('ghi-nho-theme',tetTheme?'tet':'classic');applyPreferences();});
 $('#sound-toggle')?.addEventListener('click',()=>{soundEnabled=!soundEnabled;localStorage.setItem('ghi-nho-sound',soundEnabled?'on':'off');applyPreferences();if(soundEnabled)playCelebration('correct');});
 applyPreferences();
-app.addEventListener('input',e=>{const el=e.target;if(el?.matches('[data-continuous-answer]')){const n=Number(el.dataset.continuousAnswer);continuousAnswers[n]=el.value;if(continuousResults[n]!==null)continuousResults[n]=null;const btn=el.closest('.continuous-question')?.querySelector('[data-action="check-continuous-one"]');if(btn)btn.disabled=!el.value.trim();}});
+app.addEventListener('input',e=>{const el=e.target;if(el?.matches('[data-continuous-answer]')){const n=Number(el.dataset.continuousAnswer);continuousAnswers[n]=el.value;const card=el.closest('.continuous-question');if(continuousResults[n]!==null){continuousResults[n]=null;const status=card?.querySelector('.continuous-question-head .tag');if(status){status.textContent='Chưa kiểm tra';status.classList.remove('green');}card?.querySelector('.feedback')?.remove();}const btn=card?.querySelector('[data-action="check-continuous-one"]');if(btn)btn.disabled=!el.value.trim();}});
 initializeCloud();
 })();
 
